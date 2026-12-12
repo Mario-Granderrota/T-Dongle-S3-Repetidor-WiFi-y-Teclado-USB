@@ -1,0 +1,19 @@
+Pruebas de la version 0 (FW=0, protocolo TD1, PROTO=1; descubrimiento TD8).
+No se modifica la red ni su seguridad.
+Ejecutar pruebas host: PUREBASIC_HOME=/ruta/purebasic_demo bash ejecutar_pruebas.sh /ruta/T-Dongle-S3-Repetidor-WiFi-y-Teclado-USB
+Pruebas adicionales: PUREBASIC_HOME=/ruta/purebasic_demo TD_IP_PRUEBA=IP_PRIVADA_LOCAL bash ejecutar_pruebas_adicionales.sh /ruta/T-Dongle-S3-Repetidor-WiFi-y-Teclado-USB
+Requisitos: PureBasic 6.41 x64 C/Qt con soporte de hilos, Xvfb, g++17, OpenSSL, Python 3 y Pillow; bibliotecas Qt de desarrollo disponibles.
+Las pruebas adicionales verifican las 48 fases de Familia (dos pixeles por fase), la ayuda, copiar la linea y volver a Conexion sin sesion, y repiten las pruebas de origen/socket multinterfaz.
+La revision estatica se centro en la seleccion de origen y descubrimiento, el flujo de eventos y redimensionado, la geometria de Familia, y la coherencia de recursos y documentacion. Se mantiene la limitacion a subredes locales elegibles, y no se garantiza acceso si la VPN lo prohibe.
+La deteccion con los cuatro /2 fue confirmada por el usuario; no equivale a una validacion completa de todas las operaciones con VPN.
+No se ha compilado para Windows o ESP32-S3 ni probado en hardware. Los ensayos de IP Helper, Native WLAN, Arduino y PSA usan dobles; las pruebas TCP/UDP de host son sockets reales. La prueba de criptografia PureBasic usa sus primitivas reales.
+
+En este paquete las IP de los dobles de red son ejemplos sinteticos.
+Desde la raiz: PUREBASIC_HOME=/ruta/purebasic_demo bash pruebas/ejecutar_pruebas.sh .
+Para pruebas adicionales: PUREBASIC_HOME=/ruta/purebasic_demo TD_IP_PRUEBA=IP_PRIVADA_LOCAL bash pruebas/ejecutar_pruebas_adicionales.sh .
+Los registros historicos no se incluyen; se pueden regenerar.
+
+Version 0: ejecutadas ambas baterias de host con exito (Linux x64, PureBasic
+6.41 C/Qt, g++ y dobles incluidos). Verificadas las respuestas UDP FW=0,
+los sockets de origen explicito, la ayuda y los recursos graficos. La
+validacion nativa Windows/ESP32-S3 queda pendiente.

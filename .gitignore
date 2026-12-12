@@ -1,0 +1,36 @@
+# Compilaciones y archivos locales
+/build/
+/dist/
+*.exe
+*.elf
+*.bin
+*.o
+*.obj
+*.map
+*.dll
+*.so
+*.log
+*.zip
+*.tgz
+*.pcap
+*.pcapng
+*.pbp
+*.bak
+*.tmp
+__pycache__/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Configuraciones y diagnósticos privados
+.env
+.env.*
+*.conf
+*.key
+*.pem
+*.pfx
+*.p12
+TDongle_VPN_*.txt
+TDongle_C*.txt
+TDongle_Diagnostico*.txt
+# Los recursos RGB565 sí se versionan.

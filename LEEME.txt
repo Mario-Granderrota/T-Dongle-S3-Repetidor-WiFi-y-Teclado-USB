@@ -1,0 +1,228 @@
+T-DONGLE ESP32-S3 — VERSION 0
+
+Primera version de referencia para publicacion. Actualiza el cliente y el
+firmware juntos: ambos anuncian/comprueban FW=0. El protocolo TD1 (PROTO=1),
+el descubrimiento TD8 y la configuracion persistente no cambian de formato.
+No borres toda la flash: se conserva el perfil WiFi.
+
+ORGANIZACION
+- TDongle_Central/TDongle_Central.ino: entrada Arduino (nombre estable).
+- cliente_purebasic/TDongle.pb: entrada PureBasic (nombre sin version).
+- En ambos proyectos: hardware, librerias y aplicacion. Los .pbi ya no
+  tienen prefijos numericos o letras de orden. XIncludeFile del principal
+  conserva el orden de dependencias. Los .cpp parciales de Aplicacion
+  se denominan AplicacionEnergia, AplicacionRed, etc.
+- Las escenas se agrupan en librerias/salvapantallas del firmware y
+  hardware/salvapantallas del cliente. Cada historia tiene su propio archivo
+  en ambos proyectos; HistoriasAnimadas.h y CatalogoHistorias.pbi coordinan
+  las escenas. No se renombran bibliotecas de terceros.
+
+PANTALLA: nueve historias disponibles en el selector, ademas de Mensaje e Imagen.
+Arbol, Belen, Chimenea, Cafe, Playa, Familia y gato, Jardin, Moka y Ojo de Sauron. Selecciona una,
+activa "Salvapantallas hasta BOOT" (por defecto en historias), y Enviar contenido.
+En modo LED Ambiente la luz acompana la escena. El cliente muestra una vista
+previa estatica; la animacion completa ocurre en la TFT. El fondo se envia una vez
+(160 x 60, RGB565, 100 bloques autenticados). No se transmite video.
+Las siete historias del motor comun repintan solo el tramo modificado de una fila por
+paso, sin segundo framebuffer, sin memoria dinamica propia ni esperas.
+C: chimenea (220 ms/fase), K: cafe (650), P: playa (240), F: familia (300),
+J: jardin (420), M: moka (500), O: ojo (250). La duracion de cada fase se cuenta tras completar sus filas.
+Se conservan BOOT, prioridad HID/termica, autorizacion y limites de pantalla.
+Familia: padre con cuello y hombros perfilados, madre estilizada, dos hijas
+que saltan y saludan al gato. 48 fases; ciclo minimo 14,4 s mas presentacion.
+Ojo: una grieta vertical negra rodeada de fuego, sin silueta ocular exterior,
+con filamentos de longitud variable, brasas y rayos oblicuos. Aritmetica entera
+y ruido determinista; 32 fases (8 s minimo). La familia incluye los ojos de
+ambas hijas. No se usan tablas de fotogramas ni se necesita reproductor.
+El ojo modifica una region amplia; queda por medir el coste fisico de SPI.
+Las vistas de Familia y Ojo se generan desde los algoritmos C++ reales, en
+recursos del PC (no del firmware). Se dibujan solo en la vista previa y no
+se transmiten como parte del fondo. Para regenerarlas desde la raiz:
+  g++ -std=c++17 -O2 -I TDongle_Central/src herramientas/GenerarVistas.cpp -o generar_vistas
+  ./generar_vistas cliente_purebasic/hardware/salvapantallas/recursos/VistaFamilia.rgb565 cliente_purebasic/hardware/salvapantallas/recursos/VistaOjo.rgb565
+No hace falta regenerarlas para compilar o utilizar el proyecto.
+
+INSTALACION
+
+FIRMWARE
+1. Instala Arduino IDE y el paquete esp32 by Espressif Systems 4.0.0.
+2. Abre TDongle_Central/TDongle_Central.ino.
+3. En Herramientas selecciona:
+   Placa: ESP32S3 Dev Module. Flash Size: 16MB. Flash Mode: QIO 80MHz.
+   CPU Frequency: 80MHz (WiFi). Partition Scheme: Custom.
+   USB Mode: USB-OTG (TinyUSB). USB CDC/MSC/DFU On Boot: Disabled.
+   PSRAM: Disabled. Erase All Flash Before Sketch Upload: Disabled.
+   Upload Mode: UART0 / Hardware CDC. Upload Speed: 115200.
+4. Selecciona el puerto y pulsa Subir. Si necesitas el cargador ROM, conecta
+   manteniendo BOOT, sueltalo y elige su puerto. Tras grabar, reconecta con
+   BOOT libre. No borres toda la flash si deseas conservar el perfil WiFi.
+   partitions.csv define la disposicion de las particiones. No se monta SPIFFS.
+
+CLIENTE
+1. Con PureBasic 6.41 x64 abre cliente_purebasic/TDongle.pb.
+2. Activa soporte de hilos en Opciones del compilador; Windows: modo usuario.
+   La verificacion se ha realizado con el backend C de PureBasic 6.41.
+3. F5 ejecuta el cliente. Para crear un EXE con icono en Windows, ejecuta el
+   cliente desde el fuente y elige Crear EXE con icono en su bandeja.
+   Deben conservarse el fuente y sus .pbi durante esa compilacion; el EXE
+   resultante genera sus iconos de ventana/bandeja sin archivos auxiliares.
+
+USO
+Actualiza firmware y cliente juntos. Conecta el PC al WiFi del T-Dongle o a
+la red local de su router. En Inicio, doble clic BOOT muestra la clave de
+control; introducela y vincula. Un clic abre el menu; dentro, clic avanza,
+doble clic selecciona y larga retrocede. No hay servidor por Internet.
+
+Notas USB permite abrir/editar/guardar TXT. Limite de envio: 32768 bytes
+UTF-8; lectura de archivos: 128 KiB. Se valida y carga el documento entero.
+Cuando aparezca ESPERA BOOT, lleva al frente el editor de destino y pulsa
+BOOT una vez antes de 60 s. Teclado ES-ES, Bloq Mayus desactivado; Intro y
+Tab son teclas reales. Ritmo inicial: 20 ms por informe (opciones 8/20/40).
+BOOT durante la escritura cancela. Si se pierde el control durante diez
+segundos de escritura, se cancela; no hay reenvio/reanudacion automatica.
+
+Texto USB, mensajes, imagenes y LED usan el mismo enlace manteniendo el
+repetidor activo, salvo perdida de origen o proteccion termica. Cambiar la
+configuracion de red puede cortar sus clientes. Con SSID comun, un cambio
+de AP puede cambiar IP y cortar TCP; consulta la asociacion por BSSID.
+Windows puede requerir permiso de Ubicacion para leer el BSSID. En Conexion,
+"Conectar al AP del T-Dongle" solicita a Windows el BSSID del dispositivo
+autenticado con el perfil WiFi actual, solo si coincide el SSID. La casilla
+"Preferir T-Dongle si el SSID es el mismo" (desactivada al abrir) automatiza
+el intento; no se cambia a otro SSID. Windows/driver deciden la asociacion.
+Se comprueba el BSSID durante 30 s y se mantiene la alternativa LAN; no se
+promete fijacion permanente. En caso de error 5, permite Ubicacion o asigna
+al repetidor un SSID propio, por ejemplo Nombre-TD. El radar
+muestra cobertura e historial, no distancia en metros. Las optimizaciones
+de TCP reducen esperas del control; no acreditan mas Mbps del repetidor.
+
+
+PANTALLA Y LED
+- Mensajes: fuente negrita 6-30 puntos, coordenadas X 0-159 e Y 0-59;
+  vista previa ampliada 3x. Las dos bandas de la TFT fisica quedan reservadas.
+- Imagenes: PNG, JPEG y BMP, hasta 5 MB y 4096 x 4096 pixeles de origen;
+  escalado a 160 x 60. No se interpretan GIF ni video.
+- Historias: cada escena ocupa 160 x 60. En el cliente se muestra el fondo
+  estatico y en el dispositivo se animan los objetos locales.
+  Para el LED trasero elige WiFi y LED > Ambiente y un nivel no nulo.
+  Puedes sustituir una escena por otra, elegir duracion o dejarla hasta BOOT.
+  La confirmacion HID, revocacion de permisos y proteccion termica prevalecen.
+- Girar TFT 180 grados guarda la orientacion, tambien desde el menu local.
+
+CONTROL Y RECUPERACION
+- El cliente conserva un unico propietario autenticado. Puede controlar el
+  dispositivo por AP directo o por la LAN del router, incluso desde otro SSID
+  si la red permite comunicacion. La ruta real TCP se distingue del BSSID.
+- Windows puede denegar la lectura del BSSID sin impedir el control. No se
+  modifica el perfil WiFi ni se cambian contrasenas. WlanConnect solicita
+  el BSSID conocido con el perfil existente, sin desautenticaciones hostiles.
+  Se intenta solo en reposo, sin trabajos pendientes y con reserva vigente;
+  tras un intento automatico hay un minimo de 120 s y no se repite mientras
+  persista el mismo episodio sin asociacion. Un AP confirmado no garantiza
+  que Windows mantenga esa asociacion.
+- Recuperacion en RAM durante 15 min tras el corte. Cada sesion recuperada
+  obtiene nuevas claves de trafico; no se reenvian ordenes ni trabajos
+  incompletos. Desconectar, revocar o reiniciar puede exigir una nueva clave.
+- Los intentos alternan las IP AP y LAN conocidas y descubrimiento UDP.
+  La migracion voluntaria de ruta requiere estabilidad, reserva y ausencia
+  de trabajos pendientes; se permite con salvapantallas visible solo si el
+  cliente sabe que lo envio como permanente. Si se desconoce, pulsa BOOT
+  antes de migrar. La X cierra el cliente; Ocultar ventana lo deja activo en
+  el area de iconos, doble clic sobre el icono para restaurarlo.
+
+ENERGIA Y RED
+- Maximo TX es un techo, no un objetivo fijo; 20 dBm proporciona margen.
+  AP/STA comparten radio. Se usa el peor RSSI relevante; en control LAN no
+  se atribuye al PC el RSSI medido del router.
+- AUTO: con control autenticado vigente, descenso lento (20 s por escalon,
+  margen 4 dB) y aumento rapido; escalones 20,18,16.5,14,11,8.5,7 dBm.
+- BUSCA: 180 s al encender o rearmar con BOOT; 90 s tras perder control
+  estable. Una recuperacion fugaz (<10 s) no prolonga la busqueda.
+- REPOSO: si no hay control, techo 11 dBm o inferior si usuario/SDK/termica
+  lo exigen. La radio y NAT no se apagan por esta causa. Puede reanudarse a
+  baja potencia si recupera el vinculo; BOOT rearma la busqueda sin borrar
+  la reserva, salvo que se elija vincular de nuevo. Con salvapantallas, el
+  primer gesto lo cierra y rearma si estaba en reposo. HID tiene prioridad.
+- Protecciones: etapa 4 (63 C) techo 18 dBm; etapa 5 (65 C) techo 8.5 dBm;
+  sensor invalido techo 14 dBm y parada si persiste 30 s; parada enclavada
+  a 70 C. Se conservan los limites CPU y LED.
+- Maximo TFT: 5,10,15,20,25,40,60,80,100 por ciento. Predeterminado 25%.
+  Un unico techo PWM por etapa 0..5: 255,128,102,24,12,0, sin cambiar
+  de criterio al cruzar el 25%. Un cliente AP o una sesion autenticada LAN/AP
+  reciente permiten usar todo el margen termico. Cada gesto local BOOT
+  permite el ajuste durante 120 s, sin tocar los limites CPU/TX. Sin actividad
+  se conserva el techo de reposo de 32/255; sensor invalido tambien limita
+  a 32 (o menos), etapa 5 y parada fuerzan cero. Las temperaturas de entrada
+  52/56/60/63/65 C y la histeresis de 3 C y 60 s se mantienen.
+  PureBasic: el selector refleja la consigna leida; Aplicar puede esperar
+  al final de un sondeo ESTADO/PERFIL y solicita relectura tras el acuse.
+  No reenvia la orden si el canal cae. Pedido y PWM efectivo se muestran
+  por separado, con etapa, sensor y aviso PWM. El menu local los muestra
+  en porcentaje. El diagnostico registra cambios de pedido/PWM/etapa.
+  Si LEDC falla, apagar y reintentar cada segundo solo con brillo solicitado;
+  el PWM inverso (GPIO38, 5 kHz, 8 bits) permanece igual. No se guarda la
+  consigna en flash; el valor de arranque sigue siendo 25%.
+  Empieza por 40%; los limites altos no se han caracterizado termicamente
+  en hardware. Los porcentajes son de ciclo PWM, no de luminancia medida.
+- TD_WIFI_BUFFERS_ESTATICOS=1 en ConfiguracionFirmware.h. Para comparar
+  el perfil dinamico, cambia a 0 y recompila; no es necesario para el uso normal.
+- Diagnostico: RAM libre/minima, mayor bloque libre, transiciones NAT,
+  cortes, ultima causa TCP_AP/TCP_LAN y ruta autenticada. La potencia TX es
+  el techo del SDK, no potencia radiada instantanea ni consumo electrico.
+
+VALIDACION DE LA VERSION DE REFERENCIA
+Cliente completo: sintaxis, compilacion y arranque en Linux x64 con
+PureBasic 6.41 backend C/Qt con soporte de hilos. Bateria host de las nueve
+historias, transferencia cifrada, restauracion diferencial, cierre de ciclo,
+BOOT, proteccion termica y LED. Regresion de energia, rutas TCP/UDP y llamada
+Native WLAN mediante doble ABI x64. No se ha compilado integralmente para
+ESP32-S3 ni Windows, ni medido el caudal, tiempo de SPI, temperatura o consumo
+fisicos. Los contratos anuncian FW=0 y mantienen el formato de mensajes.
+Ademas, 1536 consignas de brillo (0..255 x seis etapas) comparadas
+entre AP, LAN, uso local, reposo y sensor invalido; prueba PWM con doble
+Arduino, recuperacion de errores, y GUI PureBasic real con transporte
+simulado, AES/HMAC reales, cola, acuse, relectura, rechazo y cancelacion.
+La carpeta pruebas/ conserva los fuentes y scripts de los ensayos de host.
+
+VPN / WIREGUARD (cliente Windows)
+- No se cambia la configuracion de la VPN, rutas ni firewall.
+- Se excluyen del descubrimiento automatico los prefijos /31 y /32. El
+  registro de sendto no acredita que el dispositivo haya recibido el paquete.
+- Si falla el descubrimiento, usar la IP LAN actual de la TFT y comprobar
+  Test-NetConnection <IP del T-Dongle> -Port 41731 con el cliente cerrado.
+- UDP: un socket por IPv4 local elegible, ligado expresamente a ella antes
+  del envio. Se usan broadcast de subred y unicast conocido. Se cierran
+  todos los sockets tras la busqueda; no se escanea la LAN.
+- TCP: se selecciona una IPv4 de la misma subred LAN (prefijo mas especifico,
+  ruta del SO para desempatar), y OpenNetworkConnection recibe LocalIP$.
+  Se comprueba luego getsockname; no se cambia el firewall ni las rutas.
+  La lista Ethernet/WiFi puede incluir otros adaptadores virtuales.
+- Si conoces la IP LAN del equipo, Conectar la prueba directamente, aunque
+  no marques la casilla de omitir UDP. Buscar conserva el descubrimiento.
+- IP local (opcional): si falla la seleccion automatica, indica la IPv4
+  actual del adaptador fisico del PC. Ejemplo: destino 192.168.50.135,
+  origen 192.168.50.132. Deja vacio para itinerancia AP/LAN automatica.
+  Con un origen fijo, recuperacion por el ultimo destino y sin migracion
+  automatica; no se hace fallback a un origen distinto si falla el bind.
+- Modo automatico Windows limitado a subredes locales elegibles; para
+  redes encaminadas distintas se requiere una configuracion expresa.
+  La autenticacion y el filtro de subred del firmware no se relajan.
+- Diagnostico: cerrar el cliente y ejecutar en PowerShell, desde la raiz:
+  .\herramientas\DiagnosticoVPN.ps1 -Destino 192.168.50.135 -Origen 192.168.50.132
+  Usar las direcciones actuales de ambos equipos. Solo realiza consulta TD8
+  y saludo HOLA, sin claves ni acciones autenticadas. Esperar unos segundos
+  antes de abrir el cliente para dejar libre la conexion del firmware.
+
+VPN (ayuda integrada)
+- La pestana Ayuda VPN explica las opciones de acceso local y permite copiar
+  la linea AllowedIPs para un perfil WireGuard Windows de tunel completo IPv4:
+  AllowedIPs = 0.0.0.0/2, 64.0.0.0/2, 128.0.0.0/2, 192.0.0.0/2
+- El usuario confirmo que esta variante permite localizar el T-Dongle.
+  No se presupone que todas las VPN permitan LAN ni que funcione todo el control.
+  No se modifica la configuracion VPN, rutas, firewall ni criptografia.
+- Los /2 cubren todo IPv4 pero no activan el kill switch especial si no hay
+  otros /0. Posibles fugas IPv4, IPv6 y DNS: no usar si se exige bloqueo
+  estricto. Conservar otras rutas y configuraciones segun el perfil real.
+- Referencia: https://git.zx2c4.com/wireguard-windows/about/docs/netquirk.md
+- Pendiente de compilacion y validacion nativas de la version 0 en Windows y
+  ESP32-S3. Las pruebas host se documentan en pruebas/LEEME.txt.
